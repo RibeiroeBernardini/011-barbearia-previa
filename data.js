@@ -14,11 +14,11 @@ window.DATA_011 = {
     nome: "011 Barbearia Studio",
     barbeiro: "Gui",
     bairro: "Nova Petrópolis – SBC",
-    referencia: "perto do Parque Chácara Silvestre",
+    endereco: "Av. Wallace Simonsen, 2106",
     instagram: "https://www.instagram.com/011barbearia_studio/",
     instagramUser: "@011barbearia_studio",
     mapsUrl:
-      "https://www.google.com/maps/search/?api=1&query=Nova%20Petr%C3%B3polis%2C%20S%C3%A3o%20Bernardo%20do%20Campo%20-%20SP",
+      "https://www.google.com/maps/search/?api=1&query=Av.%20Wallace%20Simonsen%2C%202106%2C%20S%C3%A3o%20Bernardo%20do%20Campo%20-%20SP",
   },
 
   agenda: {

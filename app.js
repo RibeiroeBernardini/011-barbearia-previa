@@ -821,7 +821,7 @@
         ["Serviços", bk.servicos.map(function (s) { return s.nome; }).join(" + ")],
         ["Duração", bk.duracao + " min"],
         ["Barbeiro", D.negocio.barbeiro],
-        ["Local", D.negocio.bairro],
+        ["Local", D.negocio.endereco + " – " + D.negocio.bairro],
         ["Nome", bk.nome],
       ];
       var html = rows.map(function (r) { return "<div><dt>" + r[0] + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("");
