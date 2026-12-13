@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("011tema")==="claro")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>try{if(localStorage.getItem("011demo.logado")!=="1")location.replace("login.html")}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agendar horário · 011 Barbearia Studio — Nova Petrópolis, SBC</title>
+<meta name="description" content="Agende e pague online na 011 Barbearia Studio: escolha os serviços, o dia e o horário livre, e pague por Pix ou cartão.">
+<meta name="theme-color" content="#07090c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2307090c%22/%3E%3Cpath d=%22M14 30 L16 14 L24 22 L32 10 L40 22 L48 14 L50 30 Z%22 fill=%22%23c9ced6%22/%3E%3Crect x=%2214%22 y=%2230%22 width=%2236%22 height=%224%22 fill=%22%238b939e%22/%3E%3Ctext x=%2232%22 y=%2256%22 text-anchor=%22middle%22 font-family=%22Impact, Anton, sans-serif%22 font-size=%2222%22 fill=%22%234d9dff%22%3E011%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="agendar" class="flow-page">
+<a class="skip" href="#flow-main">Pular para o agendamento</a>
+<div class="demo-banner" role="note">Prévia de layout criada por Ribeiro &amp; Bernardini · preços, horários e textos são exemplos</div>
+
+<div class="flow-shell">
+  <header class="flow-bar">
+    <button class="back" type="button" id="back" aria-label="Voltar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#eef1f5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>
+    </button>
+    <h1 id="flow-title">Agendar horário</h1>
+    <a class="logo" href="index.html" aria-label="011 Barbearia Studio, voltar ao início"><b class="chrome">011</b></a>
+  </header>
+
+  <div class="flow-body">
+  <div class="flow-col">
+  <ol class="prog" id="prog" aria-label="Passo 1 de 3">
+    <li class="on"><span class="sr">Serviços</span></li>
+    <li><span class="sr">Dia e horário</span></li>
+    <li><span class="sr">Dados e pagamento</span></li>
+  </ol>
+  <p class="demo-note" role="note">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8a94a1" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v5h1"/></svg>
+    <span>Demonstração: nenhum pagamento é cobrado e nenhum horário é reservado.</span>
+  </p>
+
+  <main id="flow-main">
+    <!-- PASSO 1 -->
+    <section class="step" id="step-1" aria-labelledby="h-1">
+      <p class="step-label">Passo 1 de 3</p>
+      <h2 id="h-1" tabindex="-1">Escolha os serviços</h2>
+      <p class="note">Dá pra somar vários. O valor e o tempo aparecem embaixo.</p>
+      <div id="svc-pick"></div>
+      <div class="tip" id="flow-tip" hidden></div>
+    </section>
+
+    <!-- PASSO 2 -->
+    <section class="step" id="step-2" aria-labelledby="h-2" hidden>
+      <p class="step-label">Passo 2 de 3</p>
+      <h2 id="h-2" tabindex="-1">Escolha dia e horário</h2>
+      <p class="note">Só ficam livres os horários em que os serviços escolhidos cabem inteiros.</p>
+      <div class="cal-head" style="margin-top:16px"><b class="month-label" id="month">Janeiro de 2027</b><span class="dur" id="dur-label"></span></div>
+      <div class="days" id="days" role="group" aria-label="Dia"></div>
+      <div id="slots"></div>
+    </section>
+
+    <!-- PASSO 3 -->
+    <section class="step" id="step-3" aria-labelledby="h-3" hidden>
+      <p class="step-label">Passo 3 de 3</p>
+      <h2 id="h-3" tabindex="-1">Seus dados e pagamento</h2>
+      <form id="pay-form" novalidate style="margin-top:14px">
+        <div class="form-row">
+        <div class="field">
+          <label for="f-nome">Nome</label>
+          <input id="f-nome" name="nome" type="text" autocomplete="name" required aria-describedby="e-nome">
+          <p class="err-msg" id="e-nome" aria-live="polite"></p>
+        </div>
+        <div class="field">
+          <label for="f-zap">WhatsApp</label>
+          <input id="f-zap" name="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(11) 91234-5678" maxlength="15" required aria-describedby="h-zap e-zap">
+          <p class="hint" id="h-zap">Formato: (11) 9XXXX-XXXX</p>
+          <p class="err-msg" id="e-zap" aria-live="polite"></p>
+        </div>
+        </div>
+
+        <fieldset>
+          <legend>Como quer pagar?</legend>
+          <label class="pay"><input type="radio" name="pay" value="pix" checked><span class="r" aria-hidden="true"></span><span><b id="pay-pix-t">Pix</b><span class="d">Aprovação na hora</span></span></label>
+          <label class="pay"><input type="radio" name="pay" value="cartao"><span class="r" aria-hidden="true"></span><span><b>Cartão de crédito</b><span class="d">Em até 2x sem juros</span></span></label>
+          <label class="pay"><input type="radio" name="pay" value="sinal"><span class="r" aria-hidden="true"></span><span><b>Sinal de R$ 20 via Pix + resto no local</b><span class="d" id="pay-sinal-d">Garante o horário</span></span></label>
+        </fieldset>
+
+        <div class="box pix-box" id="panel-pix">
+          <div id="qr-holder"></div>
+          <div>
+            <b>Pix copia e cola · <span id="pix-amount"></span></b>
+            <p class="pix-code" id="pix-code"></p>
+            <button type="button" class="btn btn-ghost" id="copy-pix">Copiar código</button>
+            <p class="copy-status" id="copy-status" role="status"></p>
+          </div>
+        </div>
+
+        <div class="box mp-box" id="panel-card" hidden>
+          <div class="mp-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#4d9dff" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
+            Pagamento seguro pelo Mercado Pago
+          </div>
+          <p>No site final, os dados do cartão são digitados no ambiente do Mercado Pago, não aqui.</p>
+          <div class="field" style="margin:0">
+            <label for="f-parcelas">Parcelas</label>
+            <select id="f-parcelas" name="parcelas"></select>
+          </div>
+          <span class="demo-pill">Demonstração: nenhum cartão é cobrado.</span>
+        </div>
+
+        <dl class="summary-mini box" id="sum3"></dl>
+        <p class="local-note">O agendamento fica salvo só neste navegador, para a demonstração. Nada é enviado para servidor nenhum.</p>
+        <button type="submit" class="sr" tabindex="-1">Confirmar e pagar</button>
+      </form>
+    </section>
+
+    <!-- CONFIRMAÇÃO -->
+    <section class="step done" id="step-4" aria-labelledby="h-4" hidden>
+      <div class="done-icon" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#4d9dff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <h2 id="h-4" tabindex="-1">Horário confirmado!</h2>
+      <p class="paid"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Pagamento aprovado</p>
+      <p class="lead">No site final, você recebe a confirmação e um lembrete no WhatsApp.</p>
+      <p class="warn" id="done-warn" hidden>Não foi possível salvar o agendamento neste navegador (talvez esteja em modo privado). Ele não vai aparecer em “Meus agendamentos”.</p>
+      <dl class="box" id="done-list"></dl>
+      <p class="note" style="margin-top:14px">Precisa remarcar? Dá pra cancelar ou remarcar até 2h antes do horário.</p>
+      <div class="done-actions">
+        <a class="btn btn-primary" href="meus-agendamentos.html">Ver meus agendamentos</a>
+        <a class="btn btn-ghost" href="index.html">Voltar ao início</a>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <aside class="flow-foot" id="foot" aria-labelledby="foot-t">
+    <h2 class="foot-title" id="foot-t">Seu agendamento</h2>
+    <div class="foot-sum" id="foot-sum"></div>
+    <div class="foot-line"><span id="foot-info"></span><b id="foot-total"></b></div>
+    <button class="btn btn-primary" id="foot-btn" type="button">Escolher horário →</button>
+    <p class="err-msg" id="foot-err" role="alert"></p>
+  </aside>
+  </div>
+</div>
+
+<p class="sr" role="status" aria-live="polite" id="flow-status"></p>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

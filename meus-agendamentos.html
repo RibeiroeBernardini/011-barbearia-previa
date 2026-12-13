@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("011tema")==="claro")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>try{if(localStorage.getItem("011demo.logado")!=="1")location.replace("login.html")}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meus agendamentos · 011 Barbearia Studio — Nova Petrópolis, SBC</title>
+<meta name="description" content="Seus agendamentos na 011 Barbearia Studio.">
+<meta name="theme-color" content="#07090c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2307090c%22/%3E%3Cpath d=%22M14 30 L16 14 L24 22 L32 10 L40 22 L48 14 L50 30 Z%22 fill=%22%23c9ced6%22/%3E%3Crect x=%2214%22 y=%2230%22 width=%2236%22 height=%224%22 fill=%22%238b939e%22/%3E%3Ctext x=%2232%22 y=%2256%22 text-anchor=%22middle%22 font-family=%22Impact, Anton, sans-serif%22 font-size=%2222%22 fill=%22%234d9dff%22%3E011%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="meus" class="has-mobile-cta">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="demo-banner" role="note">Prévia de layout criada por Ribeiro &amp; Bernardini · preços, horários e textos são exemplos</div>
+
+<header class="site-header">
+  <div class="w nav">
+    <a class="logo" href="index.html" aria-label="011 Barbearia Studio, início">
+      <svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><path d="M2 24 L4 6 L11 14 L17 2 L23 14 L30 6 L32 24 Z" fill="#c9ced6" stroke="#fff" stroke-width="1"/><rect x="2" y="24" width="30" height="3" fill="#8b939e"/></svg>
+      <span><b class="chrome">011</b><small>BARBEARIA STUDIO</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span></button>
+    <nav id="menu" class="nav-menu" aria-label="Principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="servicos.html">Serviços</a></li>
+        <li><a href="clube.html">Clube 011</a></li>
+        <li><a href="index.html#barbeiro">O barbeiro</a></li>
+        <li><a href="index.html#localizacao">Localização</a></li>
+        <li><a href="meus-agendamentos.html">Meus agendamentos</a></li>
+        <li><a href="login.html" data-sair>Sair</a></li>
+      </ul>
+      <a class="btn btn-primary" href="agendar.html" data-agendar>Agendar horário</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo" class="w mine">
+  <h1 id="mine-title" tabindex="-1">Meus agendamentos</h1>
+  <p>Na demonstração, os agendamentos ficam salvos só neste navegador. Nada é enviado para servidor nenhum.</p>
+  <p class="warn" id="mine-warn" hidden style="margin-top:16px">Este navegador não permite salvar dados (talvez esteja em modo privado). Dá pra agendar até a confirmação, mas os agendamentos não ficam guardados aqui.</p>
+  <div id="mine-plano"></div>
+  <div id="mine-list"></div>
+  <div class="mine-tools">
+    <p class="note">Cancelamento e remarcação até 2h antes do horário.</p>
+    <button type="button" class="link-quiet" id="clear-demo">Limpar dados da demonstração</button>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="w">
+    <a class="logo" href="index.html" aria-label="011 Barbearia Studio, início"><span><b class="chrome">011</b><small>BARBEARIA STUDIO</small></span></a>
+    <ul>
+      <li><a href="https://www.instagram.com/011barbearia_studio/" target="_blank" rel="noopener">Instagram @011barbearia_studio</a></li>
+      <li>WhatsApp no site final</li>
+      <li>Pagamentos processados pelo Mercado Pago</li>
+      <li>Site por Ribeiro &amp; Bernardini</li>
+    </ul>
+  </div>
+</footer>
+
+<div class="mobile-cta"><a class="btn btn-primary" href="agendar.html" data-agendar>Agendar horário<span data-sel-count></span></a></div>
+
+<dialog id="dlg-cancel" aria-labelledby="dlg-cancel-t" aria-describedby="dlg-cancel-t2">
+  <h2 id="dlg-cancel-t">Cancelar este agendamento?</h2>
+  <p id="dlg-cancel-t2"></p>
+  <p class="note" style="margin-top:10px">O horário fica livre de novo na agenda. Na demonstração não há estorno, porque nada foi cobrado.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-dismiss>Manter horário</button>
+    <button class="btn btn-primary" type="button" data-confirm>Cancelar agendamento</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-clear" aria-labelledby="dlg-clear-t">
+  <h2 id="dlg-clear-t">Limpar dados da demonstração?</h2>
+  <p>Apaga todos os agendamentos e a seleção de serviços salvos neste navegador, para mostrar a prévia do zero.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-dismiss>Manter dados</button>
+    <button class="btn btn-primary" type="button" data-confirm>Limpar dados</button>
+  </div>
+</dialog>
+
+<dialog id="dlg-plano" aria-labelledby="dlg-plano-t">
+  <h2 id="dlg-plano-t">Cancelar o plano?</h2>
+  <p>A assinatura mensal do Clube 011 deixa de ser renovada. Na demonstração nada foi cobrado.</p>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-dismiss>Manter plano</button>
+    <button class="btn btn-primary" type="button" data-confirm>Cancelar plano</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("011tema")==="claro")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>try{if(localStorage.getItem("011demo.logado")!=="1")location.replace("login.html")}catch(e){}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Serviços · 011 Barbearia Studio — Nova Petrópolis, SBC</title>
+<meta name="description" content="Serviços da 011 Barbearia Studio com preço e duração: corte, barba e o completo. Escolha e agende online.">
+<meta name="theme-color" content="#07090c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2307090c%22/%3E%3Cpath d=%22M14 30 L16 14 L24 22 L32 10 L40 22 L48 14 L50 30 Z%22 fill=%22%23c9ced6%22/%3E%3Crect x=%2214%22 y=%2230%22 width=%2236%22 height=%224%22 fill=%22%238b939e%22/%3E%3Ctext x=%2232%22 y=%2256%22 text-anchor=%22middle%22 font-family=%22Impact, Anton, sans-serif%22 font-size=%2222%22 fill=%22%234d9dff%22%3E011%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="servicos">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="demo-banner" role="note">Prévia de layout criada por Ribeiro &amp; Bernardini · preços, horários e textos são exemplos</div>
+
+<header class="site-header">
+  <div class="w nav">
+    <a class="logo" href="index.html" aria-label="011 Barbearia Studio, início">
+      <svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><path d="M2 24 L4 6 L11 14 L17 2 L23 14 L30 6 L32 24 Z" fill="#c9ced6" stroke="#fff" stroke-width="1"/><rect x="2" y="24" width="30" height="3" fill="#8b939e"/></svg>
+      <span><b class="chrome">011</b><small>BARBEARIA STUDIO</small></span>
+    </a>
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="menu" aria-label="Abrir menu"><span></span></button>
+    <nav id="menu" class="nav-menu" aria-label="Principal">
+      <ul>
+        <li><a href="index.html">Início</a></li>
+        <li><a href="servicos.html">Serviços</a></li>
+        <li><a href="clube.html">Clube 011</a></li>
+        <li><a href="index.html#barbeiro">O barbeiro</a></li>
+        <li><a href="index.html#localizacao">Localização</a></li>
+        <li><a href="meus-agendamentos.html">Meus agendamentos</a></li>
+        <li><a href="login.html" data-sair>Sair</a></li>
+      </ul>
+      <a class="btn btn-primary" href="agendar.html" data-agendar>Agendar horário</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo">
+  <div class="page-hero">
+    <div class="w">
+      <span class="tag">Atendimento individual com o Gui</span>
+      <h1>Serviços</h1>
+      <p>Escolha um ou mais serviços, veja quanto tempo leva e quanto custa, e siga direto para o horário. Sem surpresa no final.</p>
+      <div class="filters">
+        <div class="search">
+          <label class="sr" for="busca">Buscar serviço</label>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#7d8794" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+          <input id="busca" type="search" placeholder="Buscar serviço" autocomplete="off" enterkeyhint="search">
+        </div>
+      </div>
+      <p class="sr" role="status" aria-live="polite" id="svc-status"></p>
+    </div>
+  </div>
+
+  <div class="w svc-layout">
+    <div id="cats"></div>
+
+    <aside class="side" id="side" aria-labelledby="side-t" hidden>
+      <div class="side-desk">
+        <h2 id="side-t">Seu agendamento</h2>
+        <ul class="items" id="side-items"></ul>
+        <div class="tot"><div><span id="side-dur">Total · 0 min</span><br><b id="side-total">R$ 0,00</b></div></div>
+        <a class="btn btn-primary btn-block" href="agendar.html" data-agendar>Escolher horário →</a>
+      </div>
+      <div class="tip" id="side-tip" hidden></div>
+      <div class="side-mini">
+        <div><span class="sum-label" id="mini-label">Escolha os serviços</span><span class="sum-total" id="mini-total">R$ 0,00</span></div>
+        <a class="btn btn-primary" href="agendar.html" data-agendar>Escolher horário →</a>
+      </div>
+      <p class="note side-desk" style="margin-top:16px">Pagamento no próximo passo: Pix, cartão ou sinal de R$ 20.</p>
+    </aside>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <div class="w">
+    <a class="logo" href="index.html" aria-label="011 Barbearia Studio, início"><span><b class="chrome">011</b><small>BARBEARIA STUDIO</small></span></a>
+    <ul>
+      <li><a href="https://www.instagram.com/011barbearia_studio/" target="_blank" rel="noopener">Instagram @011barbearia_studio</a></li>
+      <li>WhatsApp no site final</li>
+      <li>Pagamentos processados pelo Mercado Pago</li>
+      <li>Site por Ribeiro &amp; Bernardini</li>
+    </ul>
+  </div>
+</footer>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
