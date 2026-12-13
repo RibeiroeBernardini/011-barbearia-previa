@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <script>try{if(localStorage.getItem("011tema")==="claro")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
-<script>try{if(localStorage.getItem("011demo.logado")!=="1")location.replace("login.html")}catch(e){}</script>
+<script>try{if(!JSON.parse(localStorage.getItem("011demo.sessao")||"null"))location.replace("login.html")}catch(e){location.replace("login.html")}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Meus agendamentos · 011 Barbearia Studio — Nova Petrópolis, SBC</title>
 <meta name="description" content="Seus agendamentos na 011 Barbearia Studio.">

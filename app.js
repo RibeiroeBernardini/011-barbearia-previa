@@ -14,7 +14,11 @@
   var KEY_SEL = PREFIX + "selecao";
   var KEY_PRE = PREFIX + "preEscolha";
   var KEY_PLANO = PREFIX + "plano";
-  var KEY_LOGIN = PREFIX + "logado";
+  var KEY_SESSAO = PREFIX + "sessao";
+  var KEY_BLOQ = PREFIX + "bloqueios";
+  var KEY_CFG = PREFIX + "config";
+  var KEY_SVC = PREFIX + "servicos";
+  var KEY_AJ = PREFIX + "ajustes";
   var NB = " ";
 
   /* ------------------------------------------------------------------
@@ -67,8 +71,23 @@
   var local = makeStore("localStorage");
   var session = makeStore("sessionStorage");
 
+  // Ajustes feitos pelo administrador (salvos neste navegador) por cima dos dados de exemplo.
+  window.DATA_011_PADRAO = JSON.parse(JSON.stringify({ horarios: D.agenda.horarios, intervalo: D.agenda.intervalo, servicos: D.servicos }));
+  var cfgSalva = local.get(KEY_CFG, null);
+  if (cfgSalva && cfgSalva.horarios) D.agenda.horarios = cfgSalva.horarios;
+  if (cfgSalva && cfgSalva.intervalo) D.agenda.intervalo = cfgSalva.intervalo;
+  D.agenda.pausa = (cfgSalva && cfgSalva.pausa) || 0;
   var byId = {};
-  D.servicos.forEach(function (s) { byId[s.id] = s; });
+  function setServicos(list) {
+    D.todosServicos = list;
+    D.servicos = list.filter(function (s) { return s.ativo !== false; });
+    Object.keys(byId).forEach(function (k) { delete byId[k]; });
+    list.forEach(function (s) { byId[s.id] = s; });
+  }
+  var svcSalvos = local.get(KEY_SVC, null);
+  setServicos(Array.isArray(svcSalvos) && svcSalvos.length ? svcSalvos : D.servicos);
+  function ativo(id) { return byId[id] && byId[id].ativo !== false; }
+  function sessao() { return local.get(KEY_SESSAO, null); }
   var catById = {};
   D.categorias.forEach(function (c) { catById[c.id] = c; });
 
@@ -96,7 +115,11 @@
   }
   // hoje + os próximos 15 dias (janela de agendamento)
   var DIAS_JANELA = D.agenda.diasAntecedencia + 1;
-  function hoursFor(str) { return D.agenda.horarios[parseDate(str).getDay()] || null; }
+  function hoursFor(str) {
+    var h = D.agenda.horarios[parseDate(str).getDay()] || null;
+    if (h && bloqueios().some(function (b) { return b.diaInteiro && b.data === str; })) return null;
+    return h;
+  }
 
   // Gerador pseudoaleatório com semente: o mesmo dia sempre gera as mesmas ocupações.
   function hash(str) {
@@ -113,18 +136,37 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function exampleBusy(str) {
+  function todayStr() { return ymd(new Date()); }
+  function addDays(str, n) { var d = parseDate(str); d.setDate(d.getDate() + n); return ymd(d); }
+
+  // Clientes de exemplo: mesmo dia, mesma agenda (semente pela data). Nomes fictícios, só para a demonstração.
+  var NOMES = ["Rafael", "Lucas", "Thiago", "Bruno", "Mateus", "Gabriel", "Felipe", "Diego", "Caio", "Vinícius", "André", "Rodrigo", "Leonardo", "Gustavo", "Henrique", "Daniel", "Pedro", "João", "Marcelo", "Eduardo"];
+  var INICIAIS = "ABCDFGLMNOPRSTV";
+  function exampleBookings(str) {
     var h = hoursFor(str);
-    if (!h || !D.agenda.ocupacaoExemplo) return [];
-    var r = rng(hash("011|" + str));
+    if (!h || !D.agenda.ocupacaoExemplo || !D.servicos.length) return [];
+    var r = rng(hash("011|" + str)), today = todayStr();
     var step = D.agenda.intervalo, open = toMin(h[0]), close = toMin(h[1]);
-    var out = [], t = open;
+    var out = [], t = open, i = 0;
     while (t < close) {
-      if (r() < D.agenda.ocupacaoExemplo) {
-        var len = r() < 0.35 ? step * 2 : step;
-        var end = Math.min(t + len, close);
-        out.push({ ini: t, fim: end });
-        t = end + step;
+      var a = r(), b = r(), c = r(), d = r(), e = r(), f = r(), g = r();
+      if (a < D.agenda.ocupacaoExemplo) {
+        var s = D.servicos[Math.floor(b * D.servicos.length)];
+        if (t + s.duracao > close) break;
+        var m = c < 0.5 ? "pix" : c < 0.8 ? "cartao" : "sinal";
+        var past = str < today, k = Math.floor(e * 5);
+        out.push({
+          id: "ex-" + str + "-" + i, exemplo: true, data: str, hora: hhmm(t), duracao: s.duracao,
+          servicos: [{ id: s.id, nome: s.nome, preco: s.preco, duracao: s.duracao }], total: s.preco,
+          pagamento: m, parcelas: m === "cartao" && g < 0.4 ? 2 : 1,
+          valorPago: m === "sinal" ? Math.min(D.pagamento.sinal, s.preco) : s.preco,
+          status: m === "sinal" ? "Sinal pago" : "Pago",
+          nome: NOMES[Math.floor(d * NOMES.length)] + " " + INICIAIS.charAt(Math.floor(f * INICIAIS.length)) + ".",
+          atendimento: past ? (g < 0.9 ? "atendido" : "faltou") : "agendado",
+          pagoEm: past ? addDays(str, -k) : addDays(today, -Math.min(k, 3)),
+        });
+        i++;
+        t += Math.ceil((s.duracao + D.agenda.pausa) / step) * step;
       } else {
         t += step;
       }
@@ -134,21 +176,50 @@
 
   function bookings() { var v = local.get(KEY_BOOK, []); return Array.isArray(v) ? v : []; }
   function saveBookings(list) { return local.set(KEY_BOOK, list); }
+  function ajustes() { var v = local.get(KEY_AJ, {}); return v && typeof v === "object" ? v : {}; }
+  function setAjuste(id, patch) {
+    var aj = ajustes(), cur = aj[id] || {};
+    Object.keys(patch).forEach(function (k) { if (patch[k] == null) delete cur[k]; else cur[k] = patch[k]; });
+    if (Object.keys(cur).length) aj[id] = cur; else delete aj[id];
+    return local.set(KEY_AJ, aj);
+  }
+  function withAj(b, aj) { var a = aj[b.id]; return a ? Object.assign({}, b, a) : b; }
+  function realBookings() {
+    return bookings().map(function (b) {
+      return Object.assign({ atendimento: "agendado", pagoEm: b.criadoEm ? ymd(new Date(b.criadoEm)) : b.data }, b);
+    });
+  }
+  // Todos os atendimentos de um dia: exemplos + feitos no site, já com remarcações e status do administrador.
+  function appointmentsOn(str) {
+    var aj = ajustes(), list = exampleBookings(str).concat(realBookings());
+    Object.keys(aj).forEach(function (id) {
+      if (id.indexOf("ex-") !== 0 || aj[id].data !== str) return;
+      var orig = id.slice(3, 13);
+      if (orig === str) return;
+      var ex = exampleBookings(orig).filter(function (b) { return b.id === id; })[0];
+      if (ex) list.push(ex);
+    });
+    return list.map(function (b) { return withAj(b, aj); })
+      .filter(function (b) { return b.data === str; })
+      .sort(function (x, y) { return toMin(x.hora) - toMin(y.hora); });
+  }
+  function bloqueios() { var v = local.get(KEY_BLOQ, []); return Array.isArray(v) ? v : []; }
+  function blocksOn(str) { return bloqueios().filter(function (b) { return b.todoDia || b.data === str; }); }
 
-  function busyFor(str) {
-    return exampleBusy(str).concat(
-      bookings().filter(function (b) { return b.data === str; }).map(function (b) {
-        return { ini: toMin(b.hora), fim: toMin(b.hora) + Number(b.duracao || 0) };
-      })
-    );
+  function busyFor(str, exceptId) {
+    var pausa = D.agenda.pausa || 0;
+    return appointmentsOn(str)
+      .filter(function (b) { return b.atendimento !== "cancelado" && b.id !== exceptId; })
+      .map(function (b) { return { ini: toMin(b.hora), fim: toMin(b.hora) + Number(b.duracao || 0) + pausa }; })
+      .concat(blocksOn(str).filter(function (b) { return !b.diaInteiro; }).map(function (b) { return { ini: toMin(b.ini), fim: toMin(b.fim) }; }));
   }
 
   // Todos os horários de início do dia, com o motivo quando não está livre.
-  function slotsFor(str, dur) {
+  function slotsFor(str, dur, exceptId) {
     var h = hoursFor(str);
     if (!h) return null;
-    var open = toMin(h[0]), close = toMin(h[1]), step = D.agenda.intervalo;
-    var busy = busyFor(str);
+    var open = toMin(h[0]), close = toMin(h[1]), step = D.agenda.intervalo, pausa = D.agenda.pausa || 0;
+    var busy = busyFor(str, exceptId);
     var now = new Date(), isToday = ymd(now) === str, nowMin = now.getHours() * 60 + now.getMinutes();
     var out = [];
     for (var t = open; t < close; t += step) {
@@ -157,7 +228,7 @@
       if (startsBusy) motivo = "ocupado";
       else if (isToday && t <= nowMin + 30) motivo = "já passou";
       else if (t + dur > close) motivo = "não cabe antes do fechamento";
-      else if (busy.some(function (b) { return t < b.fim && b.ini < t + dur; })) motivo = "não cabe antes do próximo horário ocupado";
+      else if (busy.some(function (b) { return t < b.fim && b.ini < t + dur + pausa; })) motivo = "não cabe antes do próximo horário ocupado";
       out.push({ ini: t, hora: hhmm(t), livre: !motivo, motivo: motivo });
     }
     return out;
@@ -177,6 +248,19 @@
     for (var i = 0; i < DIAS_JANELA && out.length < n; i++) { var s = ymd(d); if (hoursFor(s)) out.push(s); d.setDate(d.getDate() + 1); }
     return out;
   }
+  function fmtH(h) { var p = h.split(":"); return Number(p[0]) + "h" + (p[1] !== "00" ? p[1] : ""); }
+  function horariosTexto() {
+    var groups = [];
+    [2, 3, 4, 5, 6, 0, 1].forEach(function (wd) {
+      var h = D.agenda.horarios[wd], key = h ? h[0] + "-" + h[1] : "x", g = groups[groups.length - 1];
+      if (g && g.key === key) g.dias.push(wd); else groups.push({ key: key, dias: [wd], h: h });
+    });
+    return groups.map(function (g) {
+      var a = WDC[g.dias[0]], b = WDC[g.dias[g.dias.length - 1]].toLowerCase();
+      var lab = g.dias.length === 1 ? a : g.dias.length === 2 ? a + " e " + b : a + " a " + b;
+      return [lab, g.h ? fmtH(g.h[0]) + "–" + fmtH(g.h[1]) : "fechado"];
+    });
+  }
   function periodOf(min) { return min < 12 * 60 ? "Manhã" : min < 18 * 60 ? "Tarde" : "Noite"; }
 
   /* ------------------------------------------------------------------
@@ -185,7 +269,7 @@
   var memSel = [];
   function getSel() {
     var v = session.ok ? session.get(KEY_SEL, []) : memSel;
-    return (Array.isArray(v) ? v : []).filter(function (id) { return byId[id]; });
+    return (Array.isArray(v) ? v : []).filter(ativo);
   }
   function setSel(a) { memSel = a.slice(); session.set(KEY_SEL, a); }
   function toggleSel(id) {
@@ -204,7 +288,7 @@
   function comboTip(sel) {
     for (var i = 0; i < D.combos.length; i++) {
       var c = D.combos[i];
-      if (sel.indexOf(c.id) >= 0) continue;
+      if (sel.indexOf(c.id) >= 0 || !ativo(c.id) || !c.inclui.every(ativo)) continue;
       if (c.inclui.every(function (id) { return sel.indexOf(id) >= 0; })) {
         var sep = c.inclui.reduce(function (a, id) { return a + byId[id].preco; }, 0);
         var eco = sep - byId[c.id].preco;
@@ -249,6 +333,12 @@
     var page = document.body.getAttribute("data-page");
     var cur = { home: "index.html", servicos: "servicos.html", meus: "meus-agendamentos.html", clube: "clube.html" }[page];
     if (cur) $$('.nav-menu a[href="' + cur + '"]').forEach(function (a) { a.setAttribute("aria-current", "page"); });
+    var ses = sessao(), sair = $(".nav-menu a[data-sair]");
+    if (ses && ses.perfil === "admin" && sair) {
+      var li = document.createElement("li");
+      li.innerHTML = '<a href="admin.html">Painel</a>';
+      sair.parentNode.parentNode.insertBefore(li, sair.parentNode);
+    }
     if (!tg || !menu) return;
     function close(focus) {
       tg.setAttribute("aria-expanded", "false"); tg.setAttribute("aria-label", "Abrir menu");
@@ -377,7 +467,7 @@
     }
     var hor = $("#horarios");
     if (hor) {
-      var th = D.agenda.textoHorarios;
+      var th = horariosTexto();
       hor.innerHTML = "<b>" + esc(th[0][0]) + " · " + esc(th[0][1]) + "</b>" +
         th.slice(1).map(function (r) { return "<span>" + esc(r[0]) + " · " + esc(r[1]) + "</span>"; }).join("");
     }
@@ -956,9 +1046,11 @@
   function renderMine() {
     renderPlano();
     var root = $("#mine-list");
-    var list = bookings(), now = new Date();
-    var prox = list.filter(function (b) { return bookingDate(b) >= now; }).sort(function (a, b) { return bookingDate(a) - bookingDate(b); });
-    var ant = list.filter(function (b) { return bookingDate(b) < now; }).sort(function (a, b) { return bookingDate(b) - bookingDate(a); });
+    var aj = ajustes(), now = new Date();
+    var ROT = { cancelado: "Cancelado pela barbearia", atendido: "Atendido", faltou: "Não compareceu" };
+    var list = realBookings().map(function (b) { b = withAj(b, aj); if (ROT[b.atendimento]) { b.status = ROT[b.atendimento]; b.encerrado = true; } return b; });
+    var prox = list.filter(function (b) { return !b.encerrado && bookingDate(b) >= now; }).sort(function (a, b) { return bookingDate(a) - bookingDate(b); });
+    var ant = list.filter(function (b) { return b.encerrado || bookingDate(b) < now; }).sort(function (a, b) { return bookingDate(b) - bookingDate(a); });
     if (!list.length) {
       root.innerHTML = '<div class="mine-empty"><p>Nenhum agendamento salvo neste navegador.</p><a class="btn btn-primary" href="agendar.html" data-agendar>Agendar horário</a></div>';
       updateCtas();
@@ -1000,8 +1092,9 @@
       if (e.target.closest("#clear-demo")) {
         askDialog($("#dlg-clear"), "Limpar todos os dados da demonstração?").then(function (ok) {
           if (!ok) return;
+          var ses = sessao();
           local.clearPrefix(); session.clearPrefix(); memSel = [];
-          try { localStorage.setItem(KEY_LOGIN, "1"); } catch (err) { /* ignora */ }
+          if (ses) local.set(KEY_SESSAO, ses);
           renderMine(); updateCtas();
           $("#mine-title").focus();
           toast("Dados da demonstração apagados.");
@@ -1011,19 +1104,346 @@
   }
 
   /* ------------------------------------------------------------------
+   * Painel do administrador
+   * ------------------------------------------------------------------ */
+  var PAG = { pix: "Pix", cartao: "Cartão", sinal: "Sinal" };
+  var ST = { agendado: "Agendado", atendido: "Atendido", faltou: "Não compareceu", cancelado: "Cancelado" };
+  function weekStart(str) { var d = parseDate(str); d.setDate(d.getDate() - d.getDay()); return ymd(d); }
+  function payText(b) {
+    if (b.pagamento === "sinal") {
+      var falta = Number(b.total) - Number(b.valorPago);
+      return "Sinal de " + money(b.valorPago, false) + " pago" + (falta > 0 ? " · falta " + money(falta, false) + " no local" : "");
+    }
+    return "Pago no " + (b.pagamento === "cartao" ? "cartão" + (b.parcelas > 1 ? " em " + b.parcelas + "x" : "") : "Pix");
+  }
+
+  function initAdmin() {
+    var st = { tab: "agenda", view: "dia", date: todayStr() };
+    var tabs = $$('[role="tab"]');
+
+    function showTab(name, focus) {
+      st.tab = name;
+      tabs.forEach(function (t) {
+        var on = t.id === "tab-" + name;
+        t.setAttribute("aria-selected", String(on)); t.tabIndex = on ? 0 : -1;
+        $("#" + t.getAttribute("aria-controls")).hidden = !on;
+        if (on && focus) t.focus();
+      });
+      ({ agenda: renderAgenda, bloqueios: renderBloqueios, horarios: renderHorarios, servicos: renderServicos, recebimentos: renderRecebimentos })[name]();
+    }
+    tabs.forEach(function (t, i) {
+      t.addEventListener("click", function () { showTab(t.id.slice(4)); });
+      t.addEventListener("keydown", function (e) {
+        var k = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (e.key === "Home") k = -i; if (e.key === "End") k = tabs.length - 1 - i;
+        if (k == null) return;
+        e.preventDefault();
+        showTab(tabs[(i + k + tabs.length) % tabs.length].id.slice(4), true);
+      });
+    });
+
+    /* ---------- Agenda ---------- */
+    function apCard(b) {
+      var ini = toMin(b.hora), fim = ini + Number(b.duracao), svc = (b.servicos || []).map(function (x) { return x.nome; }).join(" + ");
+      var start = parseDate(b.data); start.setMinutes(ini);
+      var futuro = start > new Date(), quem = " de " + esc(b.nome) + " às " + esc(b.hora);
+      var acts = "";
+      if (b.atendimento === "agendado") {
+        if (!futuro) acts += '<button type="button" class="btn btn-small btn-ok" data-ap="atendido" data-id="' + esc(b.id) + '">Atendido<span class="sr">' + quem + "</span></button>" +
+          '<button type="button" class="btn btn-ghost btn-small" data-ap="faltou" data-id="' + esc(b.id) + '">Não compareceu<span class="sr">' + quem + "</span></button>";
+        else acts += '<button type="button" class="btn btn-ghost btn-small" data-ap="remarcar" data-id="' + esc(b.id) + '">Remarcar<span class="sr">' + quem + "</span></button>" +
+          '<button type="button" class="btn btn-ghost btn-small btn-danger" data-ap="cancelar" data-id="' + esc(b.id) + '">Cancelar<span class="sr">' + quem + "</span></button>";
+      } else {
+        acts += '<button type="button" class="link-quiet" data-ap="desfazer" data-id="' + esc(b.id) + '">Desfazer<span class="sr"> status' + quem + "</span></button>";
+      }
+      return '<li class="ap ap-' + b.atendimento + '">' +
+        '<div class="ap-time"><b>' + esc(b.hora) + "</b><span>até " + hhmm(fim) + "</span></div>" +
+        '<div class="ap-main"><b class="ap-name">' + esc(b.nome || "Cliente") + "</b>" + (b.exemplo ? '<span class="mini-tag">exemplo</span>' : '<span class="mini-tag mini-site">pelo site</span>') +
+        '<span class="ap-svc">' + esc(svc) + " · " + b.duracao + " min · " + money(Number(b.total), false) + "</span>" +
+        '<span class="ap-pay pay-' + b.pagamento + '">' + payText(b) + "</span></div>" +
+        '<div class="ap-side"><span class="badge st-' + b.atendimento + '">' + ST[b.atendimento] + '</span><div class="ap-actions">' + acts + "</div></div></li>";
+    }
+    function blockRow(b) {
+      return '<li class="ap ap-bloq"><div class="ap-time"><b>' + esc(b.ini) + "</b><span>até " + esc(b.fim) + '</span></div><div class="ap-main"><b>' + esc(b.motivo) + "</b><span class=\"ap-svc\">Horário bloqueado" + (b.todoDia ? " (todos os dias)" : "") + "</span></div></li>";
+    }
+    function dayHtml(str, withHead) {
+      var h = hoursFor(str), aps = appointmentsOn(str), blq = h ? blocksOn(str).filter(function (b) { return !b.diaInteiro; }) : [];
+      var full = bloqueios().filter(function (b) { return b.diaInteiro && b.data === str; })[0];
+      var ativos = aps.filter(function (b) { return b.atendimento !== "cancelado"; });
+      var head = withHead ? '<h3 class="ag-day">' + fmtShort(str) + (str === todayStr() ? " · hoje" : "") + "<span>" +
+        (h ? plural(ativos.length, "cliente", "clientes") : full ? esc(full.motivo) : "Fechado") + "</span></h3>" : "";
+      var items = aps.map(function (b) { return { t: toMin(b.hora), html: apCard(b) }; })
+        .concat(blq.map(function (b) { return { t: toMin(b.ini), html: blockRow(b) }; }))
+        .sort(function (a, b) { return a.t - b.t; }).map(function (x) { return x.html; }).join("");
+      var empty = !h ? (full ? "Dia bloqueado: " + esc(full.motivo) + "." : "Barbearia fechada neste dia.") : "Nenhum cliente marcado.";
+      return head + (items ? '<ul class="ap-list">' + items + "</ul>" : '<p class="ap-empty">' + empty + "</p>");
+    }
+    function renderAgenda() {
+      $$("[data-view]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-view") === st.view)); });
+      var days = [];
+      if (st.view === "dia") days = [st.date];
+      else { var w0 = weekStart(st.date); for (var i = 0; i < 7; i++) days.push(addDays(w0, i)); }
+      $("#ag-label").textContent = st.view === "dia"
+        ? fmtShort(st.date) + (st.date === todayStr() ? " · hoje" : "")
+        : "Semana de " + fmtShort(days[0]).slice(5) + " a " + fmtShort(days[6]).slice(5);
+      var all = [];
+      days.forEach(function (d) { all = all.concat(appointmentsOn(d)); });
+      var vivos = all.filter(function (b) { return b.atendimento !== "cancelado"; });
+      var previsto = vivos.reduce(function (a, b) { return a + Number(b.total); }, 0);
+      var pago = vivos.reduce(function (a, b) { return a + Number(b.valorPago); }, 0);
+      $("#ag-resumo").innerHTML = "<b>" + plural(vivos.length, "cliente", "clientes") + "</b> · " + money(previsto, false) + " em serviços · " +
+        money(pago, false) + " já pago online" + (previsto > pago ? " · " + money(previsto - pago, false) + " a receber no local" : "");
+      $("#ag-list").innerHTML = days.map(function (d) { return '<div class="ag-block">' + dayHtml(d, st.view === "semana") + "</div>"; }).join("");
+    }
+    function findAp(id) {
+      var orig = id.indexOf("ex-") === 0 ? id.slice(3, 13) : null, aj = ajustes()[id] || {};
+      var cands = [aj.data, orig, st.date].filter(Boolean);
+      for (var i = 0; i < cands.length; i++) { var f = appointmentsOn(cands[i]).filter(function (b) { return b.id === id; })[0]; if (f) return f; }
+      var r = realBookings().filter(function (b) { return b.id === id; })[0];
+      return r ? withAj(r, ajustes()) : null;
+    }
+    function confirmar(titulo, msg, botao) {
+      $("#dc-t").textContent = titulo; $("#dc-msg").textContent = msg; $("#dc-ok").textContent = botao;
+      return askDialog($("#dlg-confirm"), titulo + " " + msg);
+    }
+    function remarcar(b) {
+      var dSel = $("#rm-data"), hSel = $("#rm-hora");
+      $("#rm-info").textContent = b.nome + " · " + (b.servicos || []).map(function (x) { return x.nome; }).join(" + ") + " · " + b.duracao + " min. Hoje marcado para " + fmtShort(b.data) + " às " + b.hora + ".";
+      var dias = calendarDays(DIAS_JANELA).filter(function (d) { return hoursFor(d); });
+      dSel.innerHTML = dias.map(function (d) { return '<option value="' + d + '"' + (d === b.data ? " selected" : "") + ">" + fmtShort(d) + "</option>"; }).join("");
+      function fillHoras() {
+        var livres = (slotsFor(dSel.value, Number(b.duracao), b.id) || []).filter(function (x) { return x.livre; });
+        hSel.innerHTML = livres.length ? livres.map(function (x) { return '<option value="' + x.hora + '">' + x.hora + "</option>"; }).join("") : '<option value="">Sem horário livre neste dia</option>';
+      }
+      dSel.onchange = fillHoras; fillHoras();
+      askDialog($("#dlg-remarcar"), "Remarcar?").then(function (ok) {
+        if (!ok) return;
+        if (!hSel.value) { toast("Esse dia não tem horário livre para " + b.duracao + " min. Escolha outro dia."); return; }
+        setAjuste(b.id, { data: dSel.value, hora: hSel.value });
+        st.date = dSel.value; renderAgenda();
+        toast("Remarcado para " + fmtShort(dSel.value) + " às " + hSel.value + ".");
+      });
+    }
+    $("#p-agenda").addEventListener("click", function (e) {
+      var v = e.target.closest("[data-view]");
+      if (v) { st.view = v.getAttribute("data-view"); renderAgenda(); return; }
+      var n = e.target.closest("[data-nav]");
+      if (n) {
+        var k = Number(n.getAttribute("data-nav"));
+        st.date = k === 0 ? todayStr() : addDays(st.date, k * (st.view === "dia" ? 1 : 7));
+        renderAgenda(); return;
+      }
+      var a = e.target.closest("[data-ap]");
+      if (!a) return;
+      var id = a.getAttribute("data-id"), acao = a.getAttribute("data-ap"), b = findAp(id);
+      if (!b) return;
+      if (acao === "atendido" || acao === "faltou") { setAjuste(id, { atendimento: acao }); renderAgenda(); toast(b.nome + ": " + ST[acao].toLowerCase() + "."); }
+      else if (acao === "desfazer") { setAjuste(id, { atendimento: b.exemplo ? "agendado" : null }); renderAgenda(); toast("Status desfeito: voltou para agendado."); }
+      else if (acao === "remarcar") remarcar(b);
+      else if (acao === "cancelar") {
+        confirmar("Cancelar este horário?", b.nome + " · " + fmtShort(b.data) + " às " + b.hora + ". O horário volta a ficar livre no site.", "Cancelar horário").then(function (ok) {
+          if (!ok) return;
+          setAjuste(id, { atendimento: "cancelado" }); renderAgenda(); toast("Horário cancelado. Ele já aparece livre no site.");
+        });
+      }
+    });
+
+    /* ---------- Bloqueios ---------- */
+    var bqData = $("#bq-data");
+    bqData.min = todayStr(); bqData.max = addDays(todayStr(), 90); bqData.value = todayStr();
+    function bqSync() {
+      var todo = $('input[name="bq-quando"]:checked').value === "todo-dia";
+      $("#bq-data-f").hidden = todo;
+      if (todo) $("#bq-inteiro").checked = false;
+      $("#bq-inteiro").disabled = todo;
+      $("#bq-horas").hidden = $("#bq-inteiro").checked;
+    }
+    $("#bq-motivo").addEventListener("change", function (e) {
+      var m = e.target.value;
+      if (m === "Almoço") { $("#bq-inteiro").checked = false; $("#bq-ini").value = "12:00"; $("#bq-fim").value = "13:00"; }
+      if (m === "Folga" || m === "Feriado") { $$('input[name="bq-quando"]')[0].checked = true; $("#bq-inteiro").checked = true; }
+      bqSync();
+    });
+    $$('input[name="bq-quando"]').concat([$("#bq-inteiro")]).forEach(function (el) { el.addEventListener("change", bqSync); });
+    function renderBloqueios() {
+      bqSync();
+      var list = bloqueios().slice().sort(function (a, b) { return (a.todoDia ? "0" : a.data || "").localeCompare(b.todoDia ? "0" : b.data || "") || (a.ini || "").localeCompare(b.ini || ""); });
+      $("#bq-list").innerHTML = list.length ? list.map(function (b) {
+        var quando = b.todoDia ? "Todos os dias" : fmtShort(b.data);
+        var horas = b.diaInteiro ? "dia inteiro" : b.ini + "–" + b.fim;
+        return '<li><div><b>' + esc(b.motivo) + "</b><span>" + quando + " · " + horas + '</span></div><button type="button" class="btn btn-ghost btn-small" data-bq-del="' + esc(b.id) + '">Remover<span class="sr"> bloqueio ' + esc(b.motivo) + ", " + quando + "</span></button></li>";
+      }).join("") : '<li class="ap-empty">Nenhum horário bloqueado.</li>';
+    }
+    $("#bq-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#bq-err"); err.textContent = "";
+      var todo = $('input[name="bq-quando"]:checked').value === "todo-dia", inteiro = $("#bq-inteiro").checked;
+      var b = { id: "bq-" + Date.now().toString(36), motivo: $("#bq-motivo").value, todoDia: todo, diaInteiro: inteiro, data: todo ? null : bqData.value, ini: $("#bq-ini").value, fim: $("#bq-fim").value };
+      if (!todo && (!b.data || b.data < todayStr())) { err.textContent = "Escolha uma data de hoje em diante."; bqData.focus(); return; }
+      if (!inteiro && (!b.ini || !b.fim || b.ini >= b.fim)) { err.textContent = "O horário final precisa ser depois do inicial."; $("#bq-fim").focus(); return; }
+      if (inteiro) { b.ini = "00:00"; b.fim = "23:59"; }
+      var conflito = 0;
+      if (!todo) conflito = appointmentsOn(b.data).filter(function (a) {
+        if (a.atendimento === "cancelado") return false;
+        var i = toMin(a.hora), f = i + Number(a.duracao);
+        return i < toMin(b.fim) && toMin(b.ini) < f;
+      }).length;
+      var list = bloqueios(); list.push(b); local.set(KEY_BLOQ, list);
+      renderBloqueios();
+      toast("Bloqueado: " + b.motivo + (conflito ? ". Atenção: " + plural(conflito, "cliente já marcado continua", "clientes já marcados continuam") + " na agenda — remarque ou cancele." : ". O site já não oferece esse horário."));
+    });
+    $("#bq-list").addEventListener("click", function (e) {
+      var d = e.target.closest("[data-bq-del]");
+      if (!d) return;
+      local.set(KEY_BLOQ, bloqueios().filter(function (b) { return b.id !== d.getAttribute("data-bq-del"); }));
+      renderBloqueios(); $("#bq-form h2").setAttribute("tabindex", "-1"); $("#bq-form h2").focus();
+      toast("Bloqueio removido. O horário voltou para o site.");
+    });
+
+    /* ---------- Horário de funcionamento ---------- */
+    var PADRAO = JSON.parse(JSON.stringify(window.DATA_011_PADRAO || {}));
+    function renderHorarios() {
+      [0, 1, 2, 3, 4, 5, 6].forEach(function (wd) {
+        var h = D.agenda.horarios[wd], open = $("#hr-open-" + wd);
+        open.checked = !!h;
+        $("#hr-ini-" + wd).value = h ? h[0] : "09:00"; $("#hr-fim-" + wd).value = h ? h[1] : "18:00";
+        $("#hr-ini-" + wd).disabled = $("#hr-fim-" + wd).disabled = !h;
+      });
+      $("#hr-intervalo").value = String(D.agenda.intervalo); $("#hr-pausa").value = String(D.agenda.pausa || 0);
+    }
+    $("#hr-form").addEventListener("change", function (e) {
+      var m = /^hr-open-(\d)$/.exec(e.target.id);
+      if (m) $("#hr-ini-" + m[1]).disabled = $("#hr-fim-" + m[1]).disabled = !e.target.checked;
+    });
+    $("#hr-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#hr-err"), hs = {}; err.textContent = "";
+      for (var wd = 0; wd < 7; wd++) {
+        if (!$("#hr-open-" + wd).checked) { hs[wd] = null; continue; }
+        var a = $("#hr-ini-" + wd).value, b = $("#hr-fim-" + wd).value;
+        if (!a || !b || a >= b) { err.textContent = "Confira " + $('tr[data-wd="' + wd + '"] th').textContent + ": o horário de fechar precisa ser depois do de abrir."; $("#hr-fim-" + wd).focus(); return; }
+        hs[wd] = [a, b];
+      }
+      var cfg = { horarios: hs, intervalo: Number($("#hr-intervalo").value), pausa: Number($("#hr-pausa").value) };
+      local.set(KEY_CFG, cfg);
+      D.agenda.horarios = hs; D.agenda.intervalo = cfg.intervalo; D.agenda.pausa = cfg.pausa;
+      toast("Horários salvos. O site já usa os novos horários.");
+    });
+    $("#hr-reset").addEventListener("click", function () {
+      local.del(KEY_CFG);
+      D.agenda.horarios = JSON.parse(JSON.stringify(PADRAO.horarios)); D.agenda.intervalo = PADRAO.intervalo; D.agenda.pausa = 0;
+      renderHorarios(); toast("Horários padrão restaurados.");
+    });
+
+    /* ---------- Serviços e preços ---------- */
+    $("#sv-cat").innerHTML = D.categorias.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nome) + "</option>"; }).join("");
+    function salvarServicos(list) { local.set(KEY_SVC, list); setServicos(list); }
+    function renderServicos() {
+      $("#sv-list").innerHTML = D.categorias.map(function (c) {
+        var list = D.todosServicos.filter(function (x) { return x.categoria === c.id; });
+        if (!list.length) return "";
+        return '<h3 class="sv-cat-t">' + esc(c.nome) + "</h3>" + list.map(function (x) {
+          var pausado = x.ativo === false, id = esc(x.id);
+          return '<form class="sv-row' + (pausado ? " paused" : "") + '" data-sv="' + id + '" novalidate>' +
+            '<div class="sv-f sv-f-nome"><label for="n-' + id + '">Nome</label><input id="n-' + id + '" type="text" maxlength="40" value="' + esc(x.nome) + '"></div>' +
+            '<div class="sv-f"><label for="p-' + id + '">Preço (R$)</label><input id="p-' + id + '" type="number" min="1" step="1" inputmode="numeric" value="' + x.preco + '"></div>' +
+            '<div class="sv-f"><label for="d-' + id + '">Duração (min)</label><input id="d-' + id + '" type="number" min="5" step="5" inputmode="numeric" value="' + x.duracao + '"></div>' +
+            '<div class="sv-btns">' + (pausado ? '<span class="badge st-pausado">Pausado</span>' : "") +
+            '<button type="submit" class="btn btn-primary btn-small">Salvar<span class="sr"> ' + esc(x.nome) + "</span></button>" +
+            '<button type="button" class="btn btn-ghost btn-small" data-sv-toggle="' + id + '">' + (pausado ? "Reativar" : "Pausar") + '<span class="sr"> ' + esc(x.nome) + "</span></button></div></form>";
+        }).join("");
+      }).join("");
+    }
+    function numOk(v, min) { var n = Number(v); return v !== "" && isFinite(n) && n >= min ? Math.round(n) : null; }
+    $("#sv-list").addEventListener("submit", function (e) {
+      var f = e.target.closest("[data-sv]");
+      if (!f) return;
+      e.preventDefault();
+      var id = f.getAttribute("data-sv"), nome = $("#n-" + id).value.trim(), preco = numOk($("#p-" + id).value, 1), dur = numOk($("#d-" + id).value, 5);
+      if (!nome || preco == null || dur == null) { toast("Confira nome, preço (mínimo R$ 1) e duração (mínimo 5 min)."); return; }
+      salvarServicos(D.todosServicos.map(function (x) { return x.id === id ? Object.assign({}, x, { nome: nome, preco: preco, duracao: dur }) : x; }));
+      toast(nome + " salvo: " + money(preco, false) + " · " + dur + " min.");
+    });
+    $("#sv-list").addEventListener("click", function (e) {
+      var t = e.target.closest("[data-sv-toggle]");
+      if (!t) return;
+      var id = t.getAttribute("data-sv-toggle"), x = byId[id], pausar = x.ativo !== false;
+      if (pausar && D.servicos.length <= 1) { toast("Deixe pelo menos um serviço ativo."); return; }
+      salvarServicos(D.todosServicos.map(function (y) { return y.id === id ? Object.assign({}, y, { ativo: !pausar }) : y; }));
+      renderServicos();
+      var again = $('[data-sv-toggle="' + id + '"]'); if (again) again.focus();
+      toast(x.nome + (pausar ? " pausado: não aparece mais no site." : " reativado: voltou para o site."));
+    });
+    $("#sv-form").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var err = $("#sv-err"); err.textContent = "";
+      var nome = $("#sv-nome").value.trim(), preco = numOk($("#sv-preco").value, 1), dur = numOk($("#sv-dur").value, 5), cat = $("#sv-cat").value;
+      if (!nome) { err.textContent = "Dê um nome ao serviço."; $("#sv-nome").focus(); return; }
+      if (preco == null) { err.textContent = "Informe o preço (mínimo R$ 1)."; $("#sv-preco").focus(); return; }
+      if (dur == null) { err.textContent = "Informe a duração (mínimo 5 min)."; $("#sv-dur").focus(); return; }
+      var novo = { id: "sv-" + Date.now().toString(36), categoria: cat, nome: nome, descricao: $("#sv-desc").value.trim() || " ", duracao: dur, preco: preco,
+        icone: cat === "barba" ? "navalha" : cat === "combos" ? "coroa" : "tesoura" };
+      salvarServicos(D.todosServicos.concat([novo]));
+      e.target.reset(); renderServicos();
+      toast(nome + " adicionado. Já aparece no site.");
+    });
+    $("#sv-reset").addEventListener("click", function () {
+      confirmar("Restaurar serviços originais?", "Os preços, durações e serviços voltam ao que eram no começo da demonstração.", "Restaurar").then(function (ok) {
+        if (!ok) return;
+        local.del(KEY_SVC); setServicos(JSON.parse(JSON.stringify(PADRAO.servicos))); renderServicos(); toast("Serviços originais restaurados.");
+      });
+    });
+
+    /* ---------- Recebimentos ---------- */
+    function renderRecebimentos() {
+      var hoje = todayStr(), mes = hoje.slice(0, 8) + "01", sem = weekStart(hoje);
+      var ini = sem < mes ? sem : mes, fim = addDays(hoje, DIAS_JANELA), all = [];
+      for (var d = ini; d <= fim; d = addDays(d, 1)) all = all.concat(appointmentsOn(d));
+      var vistos = {};
+      all = all.filter(function (b) { if (vistos[b.id] || b.atendimento === "cancelado") return false; vistos[b.id] = 1; return true; });
+      function soma(desde) {
+        var r = { total: 0, n: 0, pix: 0, cartao: 0, sinal: 0 };
+        all.forEach(function (b) { if (b.pagoEm >= desde && b.pagoEm <= hoje) { r.total += Number(b.valorPago); r[b.pagamento] += Number(b.valorPago); r.n++; } });
+        return r;
+      }
+      var cards = [["Hoje", soma(hoje)], ["Esta semana", soma(sem)], ["Este mês", soma(mes)]];
+      $("#rc-cards").innerHTML = cards.map(function (c) {
+        var r = c[1];
+        return '<article class="rc-card"><h2>' + c[0] + '</h2><p class="rc-total">' + money(r.total) + '</p><p class="note">' + plural(r.n, "pagamento", "pagamentos") + "</p>" +
+          '<ul class="rc-rows"><li><span><i class="dot pix"></i>Pix</span><b>' + money(r.pix) + '</b></li><li><span><i class="dot cartao"></i>Cartão</span><b>' + money(r.cartao) +
+          '</b></li><li><span><i class="dot sinal"></i>Sinais</span><b>' + money(r.sinal) + "</b></li></ul></article>";
+      }).join("");
+      var aReceber = all.filter(function (b) { return b.pagamento === "sinal" && b.atendimento === "agendado" && b.data >= hoje; })
+        .reduce(function (a, b) { return a + Number(b.total) - Number(b.valorPago); }, 0);
+      $("#rc-note").textContent = "Conta pela data do pagamento online. Cancelados não entram. Restante dos sinais a receber no local nos próximos dias: " + money(aReceber) +
+        ". Valores de exemplo somados aos agendamentos feitos neste navegador.";
+    }
+
+    var ses = sessao();
+    if (ses && ses.nome) $("#adm-title").textContent = "Olá, " + ses.nome;
+    showTab("agenda");
+  }
+
+  /* ------------------------------------------------------------------
    * Início
    * ------------------------------------------------------------------ */
   function initLogin() {
-    function entrar(e) {
-      if (e) e.preventDefault();
-      try { localStorage.setItem(KEY_LOGIN, "1"); } catch (err) { /* sem storage: entra mesmo assim */ }
-      location.href = "index.html";
-    }
-    $("#login-form").addEventListener("submit", entrar);
-    $("#l-criar").addEventListener("click", entrar);
+    var form = $("#login-form"), err = $("#l-err"), em = $("#l-email"), pw = $("#l-senha");
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      err.textContent = "";
+      var email = em.value.trim().toLowerCase(), senha = pw.value;
+      if (!email || !senha) { err.textContent = "Preencha o e-mail e a senha."; (email ? pw : em).focus(); return; }
+      var acc = (D.acessos || []).filter(function (a) { return a.email === email && a.senha === senha; })[0];
+      if (!acc) { err.textContent = "E-mail ou senha incorretos."; pw.value = ""; pw.focus(); return; }
+      if (!local.set(KEY_SESSAO, { perfil: acc.perfil, email: acc.email, nome: acc.nome })) {
+        err.textContent = "Este navegador não permite salvar dados (modo privado?). Abra em uma janela normal."; return;
+      }
+      location.href = acc.perfil === "admin" ? "admin.html" : "index.html";
+    });
   }
   document.addEventListener("click", function (e) {
-    if (e.target.closest("[data-sair]")) { try { localStorage.removeItem(KEY_LOGIN); } catch (err) { /* ignora */ } }
+    if (e.target.closest("[data-sair]")) local.del(KEY_SESSAO);
   });
 
   function initTheme() {
@@ -1047,7 +1467,7 @@
       paint();
     });
     paint();
-    var spot = $(".nav-toggle") || $(".flow-bar .logo");
+    var spot = $(".nav-toggle") || $(".flow-bar .logo") || $("[data-theme-spot]");
     if (spot) spot.parentNode.insertBefore(btn, spot);
     else if ($(".login-card")) $(".login-card").appendChild(btn);
   }
@@ -1061,8 +1481,9 @@
   if (page === "servicos") initServicos();
   if (page === "agendar") initAgendar();
   if (page === "meus") initMine();
+  if (page === "admin") initAdmin();
   updateCtas();
 
   // Exposto só para o verify-site.cjs conferir a agenda de exemplo.
-  window.__agenda011 = { slotsFor: slotsFor, calendarDays: calendarDays, totals: totals, bookings: bookings };
+  window.__agenda011 = { slotsFor: slotsFor, calendarDays: calendarDays, totals: totals, bookings: bookings, appointmentsOn: appointmentsOn };
 })();

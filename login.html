@@ -28,17 +28,17 @@
     <p class="login-lead">Seu estilo merece essa experiência. Entre para agendar e pagar online.</p>
     <form id="login-form" novalidate>
       <div class="field">
-        <label for="l-email">E-mail ou WhatsApp</label>
-        <input id="l-email" type="text" autocomplete="off" placeholder="voce@email.com">
+        <label for="l-email">E-mail</label>
+        <input id="l-email" type="email" autocomplete="username" inputmode="email" placeholder="voce@email.com" required>
       </div>
       <div class="field">
         <label for="l-senha">Senha</label>
-        <input id="l-senha" type="password" autocomplete="off">
+        <input id="l-senha" type="password" autocomplete="current-password" required>
       </div>
+      <p class="err-msg" id="l-err" role="alert"></p>
       <button class="btn btn-primary btn-block" type="submit">Entrar</button>
     </form>
-    <button class="btn btn-ghost btn-block" type="button" id="l-criar" style="margin-top:10px">Criar conta</button>
-    <p class="note login-note">Prévia: não precisa preencher nada, é só clicar em “Entrar”. Nenhum dado é enviado ou guardado.</p>
+    <p class="note login-note">Acesso de demonstração: use o e-mail e a senha enviados pela Ribeiro &amp; Bernardini. Nada é enviado para servidor nenhum.</p>
   </div>
 </main>
 

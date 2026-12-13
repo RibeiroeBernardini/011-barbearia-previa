@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<script>try{if(localStorage.getItem("011tema")==="claro")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
+<script>try{var s=JSON.parse(localStorage.getItem("011demo.sessao")||"null");if(!s||s.perfil!=="admin")location.replace("login.html")}catch(e){location.replace("login.html")}</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Painel do Gui · 011 Barbearia Studio</title>
+<meta name="description" content="Painel administrativo da 011 Barbearia Studio (demonstração).">
+<meta name="theme-color" content="#07090c">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%2307090c%22/%3E%3Cpath d=%22M14 30 L16 14 L24 22 L32 10 L40 22 L48 14 L50 30 Z%22 fill=%22%23c9ced6%22/%3E%3Crect x=%2214%22 y=%2230%22 width=%2236%22 height=%224%22 fill=%22%238b939e%22/%3E%3Ctext x=%2232%22 y=%2256%22 text-anchor=%22middle%22 font-family=%22Impact, Anton, sans-serif%22 font-size=%2222%22 fill=%22%234d9dff%22%3E011%3C/text%3E%3C/svg%3E" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-page="admin">
+<a class="skip" href="#conteudo">Pular para o conteúdo</a>
+<div class="demo-banner" role="note">Prévia de layout criada por Ribeiro &amp; Bernardini · preços, horários e textos são exemplos</div>
+
+<header class="site-header">
+  <div class="w nav">
+    <a class="logo" href="admin.html" aria-label="011 Barbearia Studio, painel">
+      <svg width="34" height="28" viewBox="0 0 34 28" aria-hidden="true"><path d="M2 24 L4 6 L11 14 L17 2 L23 14 L30 6 L32 24 Z" fill="#c9ced6" stroke="#fff" stroke-width="1"/><rect x="2" y="24" width="30" height="3" fill="#8b939e"/></svg>
+      <span><b class="chrome">011</b><small>BARBEARIA STUDIO</small></span>
+    </a>
+    <span class="adm-tag">Painel do Gui</span>
+    <span data-theme-spot></span>
+    <nav class="adm-links" aria-label="Painel">
+      <a href="index.html">Ver site</a>
+      <a href="login.html" data-sair>Sair</a>
+    </nav>
+  </div>
+</header>
+
+<main id="conteudo" class="w adm">
+  <h1 id="adm-title" tabindex="-1">Painel</h1>
+  <p class="adm-note">Demonstração: tudo o que você muda aqui fica salvo só neste navegador. Para ver o efeito no site do cliente, abra “Ver site” neste mesmo navegador.</p>
+
+  <div class="adm-tabs" role="tablist" aria-label="Áreas do painel">
+    <button type="button" role="tab" id="tab-agenda" aria-controls="p-agenda" aria-selected="true">Agenda</button>
+    <button type="button" role="tab" id="tab-bloqueios" aria-controls="p-bloqueios" aria-selected="false" tabindex="-1">Bloquear horários</button>
+    <button type="button" role="tab" id="tab-horarios" aria-controls="p-horarios" aria-selected="false" tabindex="-1">Funcionamento</button>
+    <button type="button" role="tab" id="tab-servicos" aria-controls="p-servicos" aria-selected="false" tabindex="-1">Serviços e preços</button>
+    <button type="button" role="tab" id="tab-recebimentos" aria-controls="p-recebimentos" aria-selected="false" tabindex="-1">Recebimentos</button>
+  </div>
+
+  <!-- AGENDA -->
+  <section class="adm-panel" role="tabpanel" id="p-agenda" aria-labelledby="tab-agenda">
+    <div class="adm-bar">
+      <div class="seg" role="group" aria-label="Ver por">
+        <button type="button" data-view="dia" aria-pressed="true">Dia</button>
+        <button type="button" data-view="semana" aria-pressed="false">Semana</button>
+      </div>
+      <div class="adm-nav">
+        <button type="button" class="icon-btn" data-nav="-1" aria-label="Ver período anterior">‹</button>
+        <h2 id="ag-label" aria-live="polite"></h2>
+        <button type="button" class="icon-btn" data-nav="1" aria-label="Ver próximo período">›</button>
+        <button type="button" class="btn btn-ghost btn-small" data-nav="0">Hoje</button>
+      </div>
+    </div>
+    <p class="adm-sum" id="ag-resumo"></p>
+    <div id="ag-list"></div>
+  </section>
+
+  <!-- BLOQUEIOS -->
+  <section class="adm-panel" role="tabpanel" id="p-bloqueios" aria-labelledby="tab-bloqueios" hidden>
+    <div class="adm-grid">
+      <form id="bq-form" class="adm-card" novalidate>
+        <h2>Novo bloqueio</h2>
+        <p class="note">O horário bloqueado some do site na hora: ninguém consegue marcar nele.</p>
+        <div class="field"><label for="bq-motivo">Motivo</label>
+          <select id="bq-motivo"><option>Almoço</option><option>Folga</option><option>Feriado</option><option>Compromisso</option></select></div>
+        <fieldset class="field"><legend>Quando</legend>
+          <label class="opt"><input type="radio" name="bq-quando" value="data" checked> Em uma data</label>
+          <label class="opt"><input type="radio" name="bq-quando" value="todo-dia"> Todos os dias</label>
+        </fieldset>
+        <div class="field" id="bq-data-f"><label for="bq-data">Data</label><input type="date" id="bq-data"></div>
+        <label class="opt"><input type="checkbox" id="bq-inteiro"> Dia inteiro (fecha a agenda nesse dia)</label>
+        <div class="form-row" id="bq-horas">
+          <div class="field"><label for="bq-ini">Das</label><input type="time" id="bq-ini" step="900" value="12:00"></div>
+          <div class="field"><label for="bq-fim">Até</label><input type="time" id="bq-fim" step="900" value="13:00"></div>
+        </div>
+        <p class="err-msg" id="bq-err" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block">Bloquear horário</button>
+      </form>
+      <div class="adm-card">
+        <h2>Bloqueios ativos</h2>
+        <ul class="adm-list" id="bq-list"></ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- HORÁRIO DE FUNCIONAMENTO -->
+  <section class="adm-panel" role="tabpanel" id="p-horarios" aria-labelledby="tab-horarios" hidden>
+    <form id="hr-form" class="adm-card" novalidate>
+      <h2>Horário de funcionamento</h2>
+      <div class="tbl-wrap">
+        <table class="hr-tbl">
+          <thead><tr><th scope="col">Dia</th><th scope="col">Situação</th><th scope="col">Abre</th><th scope="col">Fecha</th></tr></thead>
+          <tbody>
+            <tr data-wd="2"><th scope="row">Terça</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-2"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-2">Terça: abre às</label><input type="time" id="hr-ini-2" step="900"></td>
+              <td><label class="sr" for="hr-fim-2">Terça: fecha às</label><input type="time" id="hr-fim-2" step="900"></td></tr>
+            <tr data-wd="3"><th scope="row">Quarta</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-3"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-3">Quarta: abre às</label><input type="time" id="hr-ini-3" step="900"></td>
+              <td><label class="sr" for="hr-fim-3">Quarta: fecha às</label><input type="time" id="hr-fim-3" step="900"></td></tr>
+            <tr data-wd="4"><th scope="row">Quinta</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-4"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-4">Quinta: abre às</label><input type="time" id="hr-ini-4" step="900"></td>
+              <td><label class="sr" for="hr-fim-4">Quinta: fecha às</label><input type="time" id="hr-fim-4" step="900"></td></tr>
+            <tr data-wd="5"><th scope="row">Sexta</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-5"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-5">Sexta: abre às</label><input type="time" id="hr-ini-5" step="900"></td>
+              <td><label class="sr" for="hr-fim-5">Sexta: fecha às</label><input type="time" id="hr-fim-5" step="900"></td></tr>
+            <tr data-wd="6"><th scope="row">Sábado</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-6"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-6">Sábado: abre às</label><input type="time" id="hr-ini-6" step="900"></td>
+              <td><label class="sr" for="hr-fim-6">Sábado: fecha às</label><input type="time" id="hr-fim-6" step="900"></td></tr>
+            <tr data-wd="0"><th scope="row">Domingo</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-0"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-0">Domingo: abre às</label><input type="time" id="hr-ini-0" step="900"></td>
+              <td><label class="sr" for="hr-fim-0">Domingo: fecha às</label><input type="time" id="hr-fim-0" step="900"></td></tr>
+            <tr data-wd="1"><th scope="row">Segunda</th>
+              <td><label class="sw"><input type="checkbox" id="hr-open-1"><span>Aberto</span></label></td>
+              <td><label class="sr" for="hr-ini-1">Segunda: abre às</label><input type="time" id="hr-ini-1" step="900"></td>
+              <td><label class="sr" for="hr-fim-1">Segunda: fecha às</label><input type="time" id="hr-fim-1" step="900"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="form-row">
+        <div class="field"><label for="hr-intervalo">Horários na agenda a cada</label>
+          <select id="hr-intervalo"><option value="15">15 min</option><option value="20">20 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1 hora</option></select></div>
+        <div class="field"><label for="hr-pausa">Intervalo entre clientes</label>
+          <select id="hr-pausa"><option value="0">Sem intervalo</option><option value="5">5 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></div>
+      </div>
+      <p class="err-msg" id="hr-err" role="alert"></p>
+      <div class="adm-actions">
+        <button type="submit" class="btn btn-primary">Salvar horários</button>
+        <button type="button" class="btn btn-ghost" id="hr-reset">Restaurar padrão</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- SERVIÇOS -->
+  <section class="adm-panel" role="tabpanel" id="p-servicos" aria-labelledby="tab-servicos" hidden>
+    <div class="adm-grid adm-grid-svc">
+      <form id="sv-form" class="adm-card" novalidate>
+        <h2>Novo serviço</h2>
+        <div class="field"><label for="sv-cat">Categoria</label><select id="sv-cat"></select></div>
+        <div class="field"><label for="sv-nome">Nome</label><input id="sv-nome" type="text" maxlength="40"></div>
+        <div class="field"><label for="sv-desc">Descrição (opcional)</label><input id="sv-desc" type="text" maxlength="90"></div>
+        <div class="form-row">
+          <div class="field"><label for="sv-preco">Preço (R$)</label><input id="sv-preco" type="number" min="1" step="1" inputmode="numeric"></div>
+          <div class="field"><label for="sv-dur">Duração (min)</label><input id="sv-dur" type="number" min="5" step="5" inputmode="numeric"></div>
+        </div>
+        <p class="err-msg" id="sv-err" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block">Adicionar serviço</button>
+      </form>
+      <div class="adm-card">
+        <h2>Serviços cadastrados</h2>
+        <p class="note">Mude o preço ou a duração e clique em Salvar. Um serviço pausado some do site, mas não é apagado.</p>
+        <div id="sv-list"></div>
+        <button type="button" class="link-quiet" id="sv-reset">Restaurar serviços originais</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- RECEBIMENTOS -->
+  <section class="adm-panel" role="tabpanel" id="p-recebimentos" aria-labelledby="tab-recebimentos" hidden>
+    <div class="rc-cards" id="rc-cards"></div>
+    <p class="note" id="rc-note"></p>
+  </section>
+</main>
+
+<dialog id="dlg-confirm" aria-labelledby="dc-t" aria-describedby="dc-msg">
+  <h2 id="dc-t"></h2>
+  <p id="dc-msg"></p>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-dismiss>Voltar</button>
+    <button class="btn btn-primary" type="button" data-confirm id="dc-ok"></button>
+  </div>
+</dialog>
+
+<dialog id="dlg-remarcar" aria-labelledby="rm-t" aria-describedby="rm-info">
+  <h2 id="rm-t">Remarcar</h2>
+  <p id="rm-info"></p>
+  <div class="field"><label for="rm-data">Novo dia</label><select id="rm-data"></select></div>
+  <div class="field"><label for="rm-hora">Novo horário</label><select id="rm-hora"></select></div>
+  <div class="dialog-actions">
+    <button class="btn btn-ghost" type="button" data-dismiss>Voltar</button>
+    <button class="btn btn-primary" type="button" data-confirm>Remarcar</button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

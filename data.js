@@ -21,6 +21,13 @@ window.DATA_011 = {
       "https://www.google.com/maps/search/?api=1&query=Av.%20Wallace%20Simonsen%2C%202106%2C%20S%C3%A3o%20Bernardo%20do%20Campo%20-%20SP",
   },
 
+  // Logins de demonstração. ATENÇÃO: num site estático qualquer pessoa pode ler
+  // este arquivo, então isto NÃO protege nada. No site final o login vai para um servidor.
+  acessos: [
+    { email: "cliente@email.com", senha: "cliente123", perfil: "cliente", nome: "Cliente" },
+    { email: "guilherme@email.com", senha: "ADM123", perfil: "admin", nome: "Gui" },
+  ],
+
   agenda: {
     diasAntecedencia: 15, // dá para marcar de hoje até daqui a 15 dias (ex.: dia 13 → até dia 28)
     intervalo: 30, // minutos entre um horário e outro
